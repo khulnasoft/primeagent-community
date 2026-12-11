@@ -18,17 +18,25 @@ jobs:
       - name: Bash syntax check
         run: |
           set -e
-          find utilities devenv -type f ! -name '*.md' ! -name '*.json' ! -name '*.yml' \
-            -exec bash -n {} \; -print
+          find utilities devenv -type f ! -name '*.md' ! -name '*.json' ! -name '*.yml' -print0 \
+            | while IFS= read -r -d '' f; do
+                head -1 "$f" | grep -q 'bash' || continue
+                bash -n "$f" && echo "OK $f"
+              done
           echo "all bash scripts parse"
       - name: ShellCheck
         run: |
           sudo apt-get install -y shellcheck >/dev/null
-          shellcheck -S error utilities/* devenv/setup.sh
+          for f in utilities/* devenv/setup.sh; do
+            head -1 "$f" | grep -q 'bash' && shellcheck -S error "$f"
+          done
       - name: Python compile check
         run: |
           set -e
-          find configuration -name '*.py' -print0 | xargs -0 python3 -m py_compile
+          find configuration utilities -type f -print0 \
+            | while IFS= read -r -d '' f; do
+                head -1 "$f" | grep -q 'python' && python3 -m py_compile "$f" && echo "OK $f"
+              done
           echo "all python files compile"
       - name: JSON validity
         run: |

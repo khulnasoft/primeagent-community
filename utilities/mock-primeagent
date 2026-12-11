@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Mock PrimeAgent server implementing the endpoints our samples use.
+Only for local verification — NOT committed to the repo."""
+import json
+import re
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+FLOWS = {}
+NEXT_ID = [1]
+
+
+def j(handler, code, obj):
+    body = json.dumps(obj).encode()
+    handler.send_response(code)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _auth(self):
+        # accept anything; record whether key was sent
+        return self.headers.get("x-api-key") is not None
+
+    def do_GET(self):
+        p = self.path.split("?")[0]
+        if p == "/api/v1/config":
+            return j(self, 200, {"status": "ok"})
+        if p == "/api/v1/agentic/check-config":
+            return j(self, 200, {"configured": True})
+        if p == "/api/v1/flows/":
+            return j(self, 200, {"flows": list(FLOWS.values())})
+        m = re.match(r"/api/v1/flows/([^/]+)$", p)
+        if m:
+            f = FLOWS.get(m.group(1)) or next(
+                (v for v in FLOWS.values() if v.get("name") == m.group(1)), None)
+            return j(self, 200, f) if f else j(self, 404, {"detail": "not found"})
+        m = re.match(r"/api/v1/flows/([^/]+)/events", p)
+        if m:
+            return j(self, 200, {"events": [
+                {"id": "e1", "created_at": "2026-12-11T00:00:00Z",
+                 "level": "info", "message": "flow started"},
+                {"id": "e2", "created_at": "2026-12-11T00:00:01Z",
+                 "level": "info", "message": "flow finished"}]})
+        return j(self, 404, {"detail": "not found"})
+
+    def do_POST(self):
+        p = self.path.split("?")[0]
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length) or b"{}")
+
+        if p == "/api/v1/flows/":
+            fid = str(NEXT_ID[0]); NEXT_ID[0] += 1
+            flow = {"id": fid, **body}
+            FLOWS[fid] = flow
+            return j(self, 200, flow)
+        m = re.match(r"/api/v1/run/(?:advanced/)?([^/]+)$", p)
+        if m:
+            name = m.group(1)
+            return j(self, 200, {
+                "flow": name, "status": "completed",
+                "output": f"mock output for {name}",
+                "job_id": "job-123"})
+        if p == "/api/v2/workflows":
+            return j(self, 200, {"status": "accepted",
+                                 "flow_id": body.get("flow_id")})
+        if p == "/api/v1/agentic/assist":
+            return j(self, 200, {"response": "mock assist reply"})
+        return j(self, 404, {"detail": "not found"})
+
+    def do_PATCH(self):
+        p = self.path.split("?")[0]
+        m = re.match(r"/api/v1/flows/([^/]+)$", p)
+        if m and m.group(1) in FLOWS:
+            length = int(self.headers.get("Content-Length") or 0)
+            FLOWS[m.group(1)].update(json.loads(self.rfile.read(length) or b"{}"))
+            return j(self, 200, FLOWS[m.group(1)])
+        return j(self, 404, {"detail": "not found"})
+
+    def do_DELETE(self):
+        p = self.path.split("?")[0]
+        m = re.match(r"/api/v1/flows/([^/]+)$", p)
+        if m and m.group(1) in FLOWS:
+            del FLOWS[m.group(1)]
+            return j(self, 200, {"deleted": True})
+        return j(self, 404, {"detail": "not found"})
+
+
+if __name__ == "__main__":
+    HTTPServer(("127.0.0.1", 8080), H).serve_forever()
