@@ -1,0 +1,7 @@
+{
+  "name": "example-flow",
+  "description": "Example flow managed as code via api-config",
+  "access_type": "PRIVATE",
+  "is_component": false,
+  "data": {}
+}

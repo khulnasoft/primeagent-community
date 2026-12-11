@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Copyright Authors of KhulnaSoft
+# SPDX-License-Identifier: Apache-2.0
+#
+# agent-logs — fetch flow run events from the PrimeAgent API.
+#
+# Usage:
+#   agent-logs <flow_id_or_name> [--follow] [--grep PATTERN] [--last N]
+#
+# Requires PRIMEAGENT_API_URL and (optionally) PRIMEAGENT_API_KEY.
+
+set -eu
+set -o pipefail
+
+API_URL="${PRIMEAGENT_API_URL:-http://localhost:8080}"
+API_URL="${API_URL%/}"
+KEY="${PRIMEAGENT_API_KEY:-}"
+
+usage() { sed -n '2,10p' "$0"; exit 1; }
+
+FLOW=""
+FOLLOW=0
+GREP_PAT=""
+LAST=50
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --follow|-f) FOLLOW=1 ;;
+        --grep|-g)   shift; GREP_PAT="$1" ;;
+        --last|-n)   shift; LAST="$1" ;;
+        -h|--help)   usage ;;
+        -*)          echo "unknown flag: $1" >&2; usage ;;
+        *)           FLOW="$1" ;;
+    esac
+    shift
+done
+[ -z "$FLOW" ] && usage
+
+headers=(-H "Accept: application/json")
+[ -n "$KEY" ] && headers+=(-H "x-api-key: $KEY")
+
+fetch() {
+    curl -fsS --max-time 10 "${headers[@]}" \
+        "$API_URL/api/v1/flows/$FLOW/events"
+}
+
+if [ "$FOLLOW" -eq 1 ]; then
+    seen=""
+    while :; do
+        events=$(fetch)
+        new=$(jq -c --arg seen "$seen" \
+            '(.events // .) | map(select((.id // .event_id // "") as $i | ($seen | contains([$i]) | not)))' \
+            <<< "$events" 2>/dev/null || echo "[]")
+        ids=$(jq -r '.[].id // .[].event_id // empty' <<< "$new" 2>/dev/null || true)
+        [ -n "$ids" ] && seen="$seen $ids"
+        jq -r '.[] | "\(.created_at // .timestamp // "") \(.level // "") \(.message // .data // empty)"' \
+            <<< "$new" 2>/dev/null | tail -"$LAST"
+        sleep 5
+    done
+else
+    fetch | jq -r --argjson n "$LAST" --arg pat "$GREP_PAT" '
+        (.events // .) | .[-$n:][] |
+        "\(.created_at // .timestamp // "") \(.level // "") \(.message // .data // empty)"
+    ' | { [ -z "$GREP_PAT" ] && cat || grep -i "$GREP_PAT"; }
+fi

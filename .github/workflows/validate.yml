@@ -1,0 +1,44 @@
+name: Validate
+# lint-checks utilities scripts and compiles configuration samples
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Bash syntax check
+        run: |
+          set -e
+          find utilities devenv -type f ! -name '*.md' ! -name '*.json' ! -name '*.yml' \
+            -exec bash -n {} \; -print
+          echo "all bash scripts parse"
+      - name: ShellCheck
+        run: |
+          sudo apt-get install -y shellcheck >/dev/null
+          shellcheck -S error utilities/* devenv/setup.sh
+      - name: Python compile check
+        run: |
+          set -e
+          find configuration -name '*.py' -print0 | xargs -0 python3 -m py_compile
+          echo "all python files compile"
+      - name: JSON validity
+        run: |
+          set -e
+          find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 python3 -m json.tool >/dev/null
+          echo "all json files valid"
+      - name: Env example parity
+        run: |
+          # every sample dir with .env.example should have a README mentioning it
+          for d in configuration/*/; do
+            [ -f "$d/.env.example" ] && [ -f "$d/README.md" ] || continue
+            grep -qi 'env' "$d/README.md" || echo "warning: $d README doesn't mention env setup"
+          done

@@ -1,0 +1,35 @@
+---
+name: Request a sample
+description: Ask for a devenv recipe, utility, or configuration sample that doesn't exist yet
+labels: ["sample-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Don't see what you need? Describe it and we'll consider adding it —
+        community contributions are welcome (see CONTRIBUTING.md).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - devenv (development environment)
+        - utilities (helper scripts)
+        - configuration (agent configuration samples)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to do?
+      description: The task you're trying to accomplish
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Your environment
+      description: OS, PrimeAgent version/deployment (cloud, self-hosted, local), relevant versions
+      placeholder: e.g. macOS 15, PrimeAgent v1.10 self-hosted, Python 3.12
+    validations:
+      required: false

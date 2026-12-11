@@ -1,0 +1,19 @@
+---
+name: Share your setup
+description: Show off your dev environment, scripts, or agent configs — best ones get curated into the repo
+labels: ["community"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What are you sharing?
+      description: Link to a gist/repo/screenshot and a short description
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+      description: What problem does it solve for other community members?
+    validations:
+      required: true

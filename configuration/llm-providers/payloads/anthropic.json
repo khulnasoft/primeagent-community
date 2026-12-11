@@ -1,0 +1,7 @@
+{
+  "_comment": "TEMPLATE — provider wiring inside a flow's data field. Adjust to your PrimeAgent version; cross-check docs/openapi/openapi.json.",
+  "provider": "anthropic",
+  "model": "claude-sonnet-4-5",
+  "api_key_env": "ANTHROPIC_API_KEY",
+  "temperature": 0.7
+}

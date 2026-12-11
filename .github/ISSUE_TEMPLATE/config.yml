@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: PrimeAgent documentation
+    url: https://github.com/khulnasoft/PrimeAgent/tree/main/docs
+    about: Platform docs, OpenAPI spec, and agent guides
+  - name: KhulnaSoft community
+    url: https://khulnasoft.community
+    about: Community discussions and support

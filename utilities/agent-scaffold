@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Copyright Authors of KhulnaSoft
+# SPDX-License-Identifier: Apache-2.0
+#
+# agent-scaffold — generate a new PrimeAgent flow project skeleton.
+#
+# Usage: agent-scaffold <project-dir> [flow-name]
+#
+# Creates <project-dir>/ with README.md, .env.example, and flow.json
+# matching the /api/v1/flows FlowCreate schema (docs/openapi/openapi.json
+# in khulnasoft/PrimeAgent).
+
+set -eu
+set -o pipefail
+
+usage() { sed -n '2,10p' "$0"; exit 1; }
+[ $# -lt 1 ] && usage
+
+DIR="$1"
+NAME="${2:-$(basename "$DIR")}"
+
+mkdir -p "$DIR"
+[ -f "$DIR/flow.json" ] && { echo "refusing to overwrite $DIR/flow.json" >&2; exit 1; }
+
+cat > "$DIR/flow.json" <<EOF
+{
+  "name": "$NAME",
+  "description": "Flow created by agent-scaffold",
+  "access_type": "PRIVATE",
+  "is_component": false,
+  "data": {}
+}
+EOF
+
+cat > "$DIR/.env.example" <<'EOF'
+PRIMEAGENT_API_URL=http://localhost:8080
+PRIMEAGENT_API_KEY=
+EOF
+
+cat > "$DIR/README.md" <<EOF
+# $NAME
+
+PrimeAgent flow project scaffolded by \`agent-scaffold\`.
+
+## Deploy the flow
+
+\`\`\`bash
+curl -X POST "\$PRIMEAGENT_API_URL/api/v1/flows/" \\
+  -H "x-api-key: \$PRIMEAGENT_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d @flow.json
+\`\`\`
+
+## Run it
+
+\`\`\`bash
+curl -X POST "\$PRIMEAGENT_API_URL/api/v1/run/$NAME" \\
+  -H "x-api-key: \$PRIMEAGENT_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{}'
+\`\`\`
+
+See ../configuration/ for richer examples.
+EOF
+
+echo "created $DIR with flow '$NAME'"

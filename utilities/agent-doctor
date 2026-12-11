@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Copyright Authors of KhulnaSoft
+# SPDX-License-Identifier: Apache-2.0
+#
+# agent-doctor — verify your PrimeAgent environment:
+#   env vars, API reachability, auth, and basic endpoint sanity.
+#
+# Usage: agent-doctor [api_url]
+
+set -u
+
+API_URL="${1:-${PRIMEAGENT_API_URL:-http://localhost:8080}}"
+API_URL="${API_URL%/}"
+KEY="${PRIMEAGENT_API_KEY:-}"
+
+fail=0
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$1"; }
+bad()  { printf '  \033[31m✗\033[0m %s\n' "$1"; fail=1; }
+warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
+
+echo "PrimeAgent doctor"
+echo "  API URL: $API_URL"
+echo
+
+echo "Environment"
+for tool in curl jq python3; do
+    command -v "$tool" >/dev/null && ok "$tool installed" || bad "$tool missing"
+done
+if [ -n "$KEY" ]; then
+    ok "PRIMEAGENT_API_KEY is set"
+else
+    warn "PRIMEAGENT_API_KEY not set (public endpoints still work)"
+fi
+echo
+
+echo "Connectivity"
+code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/api/v1/config" || true)
+case "$code" in
+    200|401|403) ok "API reachable (HTTP $code)" ;;
+    000)         bad "cannot reach $API_URL" ;;
+    *)           warn "API responded HTTP $code" ;;
+esac
+
+if [ -n "$KEY" ]; then
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+        -H "x-api-key: $KEY" "$API_URL/api/v1/config" || true)
+    case "$code" in
+        200) ok "API key accepted" ;;
+        401|403) bad "API key rejected (HTTP $code)" ;;
+        *) warn "auth check returned HTTP $code" ;;
+    esac
+fi
+
+echo
+if [ "$fail" -eq 0 ]; then
+    echo "All checks passed."
+else
+    echo "Some checks failed — see above."
+fi
+exit "$fail"

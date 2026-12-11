@@ -1,0 +1,21 @@
+{
+  "name": "content-team",
+  "description": "Research -> write -> review pipeline",
+  "stages": [
+    {
+      "name": "researcher",
+      "flow": "research-flow",
+      "input_from": "user"
+    },
+    {
+      "name": "writer",
+      "flow": "writer-flow",
+      "input_from": "previous"
+    },
+    {
+      "name": "reviewer",
+      "flow": "review-flow",
+      "input_from": "previous"
+    }
+  ]
+}
