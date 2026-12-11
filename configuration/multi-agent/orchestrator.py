@@ -30,6 +30,23 @@ def stage_output(result: dict) -> str:
     return json.dumps(result)
 
 
+def resolve_flow_ids(client: PrimeAgentClient, team: dict) -> dict:
+    """Map stage flow names/endpoint_names to flow ids via list_flows."""
+    flows = client.list_flows()
+    items = flows if isinstance(flows, list) else flows.get(
+        "flows", flows.get("items", []))
+    by_key = {}
+    for f in items:
+        for k in (f.get("id"), f.get("name"), f.get("endpoint_name")):
+            if k:
+                by_key[k] = f.get("id")
+    resolved = {}
+    for stage in team["stages"]:
+        flow = stage["flow"]
+        resolved[stage["name"]] = by_key.get(flow, flow)
+    return resolved
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
@@ -38,9 +55,11 @@ def main() -> int:
     context = sys.argv[2] if len(sys.argv) > 2 else ""
 
     client = PrimeAgentClient()
+    flow_ids = resolve_flow_ids(client, team)
     outputs = {}
     for stage in team["stages"]:
-        name, flow = stage["name"], stage["flow"]
+        name = stage["name"]
+        flow = flow_ids[name]
         src = stage.get("input_from", "previous")
         stage_input = context if src == "user" else outputs.get("__prev__", "")
         print(f"==> stage '{name}' -> flow '{flow}'")

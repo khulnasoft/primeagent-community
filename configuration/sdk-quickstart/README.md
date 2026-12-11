@@ -13,7 +13,7 @@ PrimeAgent REST API and a script that creates a flow and runs it.
 
 ```bash
 cp .env.example .env
-# edit .env: PRIMEAGENT_API_URL and PRIMEAGENT_API_KEY
+# edit .env: PRIMEAGENT_API_URL + auth (API key OR username/password)
 set -a && source .env && set +a
 ```
 

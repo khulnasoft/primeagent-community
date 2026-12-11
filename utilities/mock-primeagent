@@ -39,6 +39,11 @@ class H(BaseHTTPRequestHandler):
             f = FLOWS.get(m.group(1)) or next(
                 (v for v in FLOWS.values() if v.get("name") == m.group(1)), None)
             return j(self, 200, f) if f else j(self, 404, {"detail": "not found"})
+        if p == "/api/v1/flows/basic_examples/":
+            return j(self, 200, [{
+                "name": "Basic Prompting",
+                "description": "mock starter",
+                "data": {"nodes": [], "edges": []}}])
         m = re.match(r"/api/v1/flows/([^/]+)/events", p)
         if m:
             return j(self, 200, {"events": [
@@ -51,8 +56,24 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         p = self.path.split("?")[0]
         length = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(length) or b"{}")
+        raw = self.rfile.read(length) or b"{}"
 
+        if p == "/api/v1/login":
+            # form-encoded login
+            import urllib.parse
+            form = urllib.parse.parse_qs(raw.decode())
+            if form.get("username") == ["primeagent"]:
+                return j(self, 200, {
+                    "access_token": "mock-access-token",
+                    "refresh_token": "mock-refresh",
+                    "token_type": "bearer"})
+            return j(self, 401, {"detail": "bad credentials"})
+
+        body = json.loads(raw)
+        if p == "/api/v1/api_key/":
+            return j(self, 200, {
+                "name": body.get("name"), "api_key": "sk-mock-key",
+                "is_active": True, "id": "key-1"})
         if p == "/api/v1/flows/":
             fid = str(NEXT_ID[0]); NEXT_ID[0] += 1
             flow = {"id": fid, **body}

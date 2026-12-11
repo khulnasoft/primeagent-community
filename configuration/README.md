@@ -32,5 +32,9 @@ pip install -r requirements.txt   # if present
 
 Required variables (see each sample's `.env.example`):
 
-- `PRIMEAGENT_API_URL` — your PrimeAgent server (default `http://localhost:8080`)
-- `PRIMEAGENT_API_KEY` — API key sent as the `x-api-key` header
+- `PRIMEAGENT_API_URL` — your PrimeAgent server (default `http://localhost:7860`)
+- Auth — **one of**:
+  - `PRIMEAGENT_API_KEY` — API key sent as the `x-api-key` header, or
+  - `PRIMEAGENT_USERNAME` + `PRIMEAGENT_PASSWORD` — the client logs in via
+    `POST /api/v1/login` and uses the Bearer token (works with
+    `PRIMEAGENT_AUTO_LOGIN` deployments out of the box)

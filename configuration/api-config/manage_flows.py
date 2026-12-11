@@ -76,7 +76,8 @@ def main() -> int:
             print(json.dumps(client.delete_flow(fid), indent=2))
         elif cmd == "run":
             payload = load_json(args[1]) if len(args) > 1 else {}
-            print(json.dumps(client.run_flow(args[0], payload), indent=2))
+            fid = find_flow_id(client, args[0])
+            print(json.dumps(client.run_flow(fid, payload), indent=2))
         elif cmd == "sync":
             return cmd_sync(client, Path(args[0]) if args else FLOWS_DIR)
         else:

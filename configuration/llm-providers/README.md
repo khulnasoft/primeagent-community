@@ -20,18 +20,30 @@ PrimeAgent deployments configured via environment.
 
 ## Flow payloads
 
-Each provider has a JSON template under `payloads/` showing how provider
-and model selection is expressed inside a flow's `data` field. Treat these
-as **templates**: the exact `data` schema evolves with PrimeAgent versions —
-cross-check against
-[`docs/openapi/openapi.json`](https://github.com/khulnasoft/PrimeAgent/blob/main/docs/openapi/openapi.json)
-and the Flow builder UI.
+Provider wiring lives inside a `LanguageModelComponent` node's
+`data.node.template` in a flow's `data` graph. Each file under
+`payloads/` contains the **real template fields** extracted from a live
+PrimeAgent server:
 
-| Provider | Template | Notes |
-|---|---|---|
-| OpenAI | `payloads/openai.json` | GPT-4o / o-series models |
-| Anthropic | `payloads/anthropic.json` | Claude models |
-| Google | `payloads/google.json` | Gemini models |
+| File | Provider value | Default model | Env var referenced by `api_key` |
+|---|---|---|---|
+| `payloads/openai.json` | `OpenAI` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `payloads/anthropic.json` | `Anthropic` | `claude-sonnet-4-5-20250929` | `ANTHROPIC_API_KEY` |
+| `payloads/google.json` | `Google` | `gemini-2.5-flash` | `GOOGLE_API_KEY` |
+
+Key facts (verified against PrimeAgent v1.10):
+
+- `provider` must be exactly `OpenAI`, `Anthropic`, or `Google`.
+- `model_name.value` must be one of the provider's `options` list —
+  each payload includes the current option list.
+- `api_key.value` is **not** the secret itself — it's the *name* of an
+  environment variable (or stored credential) resolved server-side
+  (`load_from_db: true`). Set the real key as an env var on the
+  PrimeAgent server, e.g. `OPENAI_API_KEY=sk-...`.
+
+To use a payload: merge its `template` object into the
+`LanguageModelComponent` node's `data.node.template` in your flow JSON
+(see `api-config/flows/example-flow.json` for a complete graph).
 
 ## Validating a provider key
 
