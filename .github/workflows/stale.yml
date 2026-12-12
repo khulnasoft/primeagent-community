@@ -1,0 +1,89 @@
+name: Sample audit
+# Weekly check that the PrimeAgent API surface used by configuration/
+# samples still exists upstream. Opens (or updates) an issue on drift.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check required endpoints against upstream OpenAPI
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/openapi.json \
+            https://raw.githubusercontent.com/khulnasoft/PrimeAgent/main/docs/openapi/openapi.json
+
+          python3 - <<'PY'
+          import json, sys
+
+          spec = json.load(open("/tmp/openapi.json"))
+          paths = spec.get("paths", {})
+
+          # Endpoints exercised by configuration/ samples and utilities.
+          # {param} in our client maps to whatever name upstream uses, so
+          # match on the static prefix segments.
+          # NOTE: /api/v1/login and /api/v1/api_key/ are used by the client
+          # but intentionally absent from the OpenAPI spec upstream — they
+          # are verified live, not via this audit.
+          REQUIRED = [
+              "/api/v1/flows/",
+              "/api/v1/flows/basic_examples/",
+              "/api/v1/flows/{flow_id}",
+              "/api/v1/flows/{flow_id}/events",
+              "/api/v1/run/{flow_id_or_name}",
+              "/api/v1/run/advanced/{flow_id_or_name}",
+              "/api/v1/agentic/assist",
+              "/api/v1/agentic/check-config",
+              "/api/v2/workflows",
+          ]
+
+          def norm(p):
+              # collapse {anything} path params for comparison
+              import re
+              return re.sub(r"\{[^}]+\}", "{}", p)
+
+          spec_norm = {norm(p) for p in paths}
+          required_norm = {norm(p) for p in REQUIRED}
+
+          missing = sorted(p for p in required_norm if p not in spec_norm)
+          extra_note = ""
+          if missing:
+              print("MISSING ENDPOINTS:")
+              for m in missing:
+                  print(" -", m)
+              sys.exit(1)
+          print("all required endpoints present in upstream spec")
+          PY
+
+      - name: Open or update audit issue on drift
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE="Sample audit: PrimeAgent API drift detected"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" \
+            --state open --search "in:title \"$TITLE\"" \
+            --json number --jq '.[0].number // empty')
+          BODY="The weekly sample audit found endpoints used by \`configuration/\` samples missing from PrimeAgent's OpenAPI spec (see workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).\n\nPlease re-verify the affected samples against a live server and update this repo."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" --label bug --body "$BODY" || \
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" --body "$BODY"
+          fi
