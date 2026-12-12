@@ -12,6 +12,8 @@ in the PrimeAgent repo).
 | [`api-config/`](api-config/) | Flow CRUD: create, read, update, delete, run flows via the API |
 | [`llm-providers/`](llm-providers/) | Provider/model wiring for OpenAI, Anthropic, Google |
 | [`multi-agent/`](multi-agent/) | Orchestrating multiple flows as a team |
+| [`vector-stores/`](vector-stores/) | RAG setups for built-in vector-store components (Astra DB, Chroma, PGVector, Pinecone, ...) |
+| [`deployment/`](deployment/) | Running a PrimeAgent server: local, Docker Compose, Helm |
 
 ## Which sample do I need?
 
@@ -19,6 +21,8 @@ in the PrimeAgent repo).
 - **Managing flows as code (GitOps-style)** → `api-config`
 - **Choosing/configuring an LLM provider** → `llm-providers`
 - **Chaining several agents together** → `multi-agent`
+- **RAG / document retrieval** → `vector-stores`
+- **Standing up a server to point the samples at** → `deployment`
 
 ## Common setup
 

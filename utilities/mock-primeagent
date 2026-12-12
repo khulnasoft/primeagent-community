@@ -40,10 +40,22 @@ class H(BaseHTTPRequestHandler):
                 (v for v in FLOWS.values() if v.get("name") == m.group(1)), None)
             return j(self, 200, f) if f else j(self, 404, {"detail": "not found"})
         if p == "/api/v1/flows/basic_examples/":
-            return j(self, 200, [{
-                "name": "Basic Prompting",
-                "description": "mock starter",
-                "data": {"nodes": [], "edges": []}}])
+            return j(self, 200, [
+                {"name": "Basic Prompting",
+                 "description": "mock starter",
+                 "data": {"nodes": [], "edges": []}},
+                {"name": "Vector Store RAG",
+                 "description": "mock RAG starter",
+                 "data": {"nodes": [{
+                     "id": "AstraDB-mock1",
+                     "data": {"type": "AstraDB",
+                              "node": {"template": {
+                                  "collection_name": {"value": ""},
+                                  "token": {"value":
+                                            "ASTRA_DB_APPLICATION_TOKEN"},
+                                  "keyspace": {"value": ""},
+                                  "code": "..."}}}}],
+                     "edges": []}}])
         m = re.match(r"/api/v1/flows/([^/]+)/events", p)
         if m:
             return j(self, 200, {"events": [

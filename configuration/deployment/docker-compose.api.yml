@@ -1,0 +1,28 @@
+# Minimal PrimeAgent backend — API only, SQLite storage.
+# For the full stack (frontend, Postgres, Redis, RabbitMQ, Traefik)
+# use the upstream compose in PrimeAgent/deploy/ instead.
+#
+#   cp .env.example .env   # then edit
+#   docker compose -f docker-compose.api.yml up -d
+
+services:
+  backend:
+    # Image name as defined in PrimeAgent/deploy/docker-compose.yml.
+    # Pin a release tag for production use.
+    image: khulnasoft/primeagfent-backend:latest
+    container_name: primeagent-backend
+    ports:
+      - "7860:7860"
+    env_file:
+      - .env
+    volumes:
+      - primeagent-data:/root/.primeagent
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:7860/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  primeagent-data:
